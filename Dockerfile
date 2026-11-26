@@ -1,18 +1,14 @@
 FROM texlive/texlive:latest
 
+RUN apt-get update \
+    && apt-get install --no-install-recommends --yes nodejs npm \
+    && npm install --global bibtex-tidy@1.15.1 \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /work/latex
 
 COPY latex/ ./
+COPY scripts/ /usr/local/bin/
 
-CMD ["sh", "-lc", "\
-  mkdir -p /work/build && \
-  pdflatex -interaction=nonstopmode -halt-on-error \
-    -output-directory=/work/build main.tex && \
-  cd /work/build && \
-  BIBINPUTS=/work/latex: bibtex main && \
-  cd /work/latex && \
-  pdflatex -interaction=nonstopmode -halt-on-error \
-    -output-directory=/work/build main.tex && \
-  pdflatex -interaction=nonstopmode -halt-on-error \
-    -output-directory=/work/build main.tex\
-"]
+RUN sed -i 's/\r$//' /usr/local/bin/build.sh /usr/local/bin/format.sh \
+    && chmod +x /usr/local/bin/build.sh /usr/local/bin/format.sh

@@ -1,7 +1,16 @@
 services:
-  latex:
+  build:
     build:
       context: .
       dockerfile: Dockerfile
+    command: ["sh", "/usr/local/bin/build.sh"]
     volumes:
       - ./build:/work/build
+
+  format:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["sh", "/usr/local/bin/format.sh"]
+    volumes:
+      - ./latex:/work/latex

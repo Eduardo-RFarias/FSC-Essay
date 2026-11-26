@@ -2,8 +2,9 @@
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage[brazil]{babel}
+\usepackage[brazilian]{babel}
 \usepackage{cite}
+\usepackage{xurl}
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{array}
@@ -31,11 +32,13 @@
 
 \maketitle
 
-\textbf{Resumo -- Este artigo analisa como oito processadores contemporâneos, Intel Xeon 6, Apple M5, IBM z17, NVIDIA B200, AMD Instinct MI300, Tesla Dojo D1, Sophgo Sophon SG2044 e Fujitsu A64FX, organizam o pipeline de execução, a unidade de ponto flutuante e a emissão superescalar de instruções.}
+\begin{abstract}
+	Este artigo analisa como oito processadores contemporâneos, Intel Xeon 6, Apple M5, IBM z17, NVIDIA B200, AMD Instinct MI300, Tesla Dojo D1, Sophgo Sophon SG2044 e Fujitsu A64FX organizam o pipeline de execução, a unidade de ponto flutuante e a emissão superescalar de instruções.
+\end{abstract}
 
-%\\ \hfill
-
-%\textbf{Palavras-chave -- pipeline, execução superescalar, unidade de ponto flutuante}
+\begin{IEEEkeywords}
+	pipeline, execução superescalar, unidade de ponto flutuante
+\end{IEEEkeywords}
 
 \section{Introdução}
 
@@ -60,158 +63,159 @@ Um processador superescalar busca, decodifica e emite mais de uma instrução po
 O padrão IEEE 754-2019 define formatos binários de 16, 32, 64 e 128 bits, formatos decimais, modos de arredondamento e a operação fused multiply-add (FMA), que calcula a×b+c com um único arredondamento \cite{ieee}.  O desempenho de pico de um chip é dado por:
 
 \begin{equation}
-\label{Eq1}
-    P = N \times f \times U \times L \times 2
+	\label{Eq1}
+	P = N \times f \times U \times L \times 2
 \end{equation}
 
 em que N é o número de núcleos, f a frequência, U o número de unidades FMA por núcleo, L o número de elementos por vetor e o fator 2 conta a multiplicação e a soma da FMA.
 \begin{table*}[!b]
-\centering
-\caption{Quadro comparativo: pipeline, FPU e superescalaridade}
-\label{tab:comparativo_processadores}
+	\centering
+	\caption{Quadro comparativo: pipeline, FPU e superescalaridade}
+	\label{tab:comparativo_processadores}
 
-\renewcommand{\arraystretch}{1.2}
-\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{1.2}
+	\setlength{\tabcolsep}{4pt}
 
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
-\hline
+	\resizebox{\textwidth}{!}{%
+		\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+			\hline
 
-\textbf{Processador} &
-\makecell{\textbf{Decodif. por}\\
-          \textbf{thread}\\
-          \textbf{(instr./ciclo)}} &
-\makecell{\textbf{Freq. máx.}\\
-          \textbf{(GHz)}} &
-\makecell{\textbf{Núcleos, SMs ou}\\
-          \textbf{CUs por die}} &
-\makecell{\textbf{Pico FP64}\\
-          \textbf{(TFLOPS)}} &
-\makecell{\textbf{Pico em baixa}\\
-          \textbf{precisão}\\
-          \textbf{(TFLOPS)}} &
-\makecell{\textbf{Matriz no núcleo}\\
-          \textbf{de CPU (ops}\\
-          \textbf{BF16/ciclo)}} &
-\makecell{\textbf{Byte/FLOP}\\
-          \textbf{(FP64)}} &
-\textbf{ISA} \\
+			\textbf{Processador}                  &
+			\makecell{\textbf{Decodif. por}\\
+				\textbf{thread}\\
+				\textbf{(instr./ciclo)}}     &
+			\makecell{\textbf{Freq. máx.}\\
+				\textbf{(GHz)}}       &
+			\makecell{\textbf{Núcleos, SMs ou}\\
+				\textbf{CUs por die}}  &
+			\makecell{\textbf{Pico FP64}\\
+				\textbf{(TFLOPS)}}        &
+			\makecell{\textbf{Pico em baixa}\\
+				\textbf{precisão}\\
+				\textbf{(TFLOPS)}}    &
+			\makecell{\textbf{Matriz no núcleo}\\
+				\textbf{de CPU (ops}\\
+				\textbf{BF16/ciclo)}} &
+			\makecell{\textbf{Byte/FLOP}\\
+				\textbf{(FP64)}}        &
+			\textbf{ISA}                              \\
 
-\hline
+			\hline
 
-Intel Xeon 6 (6980P) &
-6 &
-3,9 &
-44 (43 ativos) &
-$\approx 8,2^{a}$ &
-$\approx 262^{a}$ (BF16) &
-\textbf{1024} &
-$\approx 0,10^{a}$ &
-x86-64 (proprietária) \\
+			Intel Xeon 6 (6980P)                  &
+			6                                     &
+			3,9                                   &
+			44 (43 ativos)                        &
+			$\approx 8,2^{a}$                     &
+			$\approx 262^{a}$ (BF16)              &
+			\textbf{1024}                         &
+			$\approx 0,10^{a}$                    &
+			x86-64 (proprietária)                     \\
 
-\hline
+			\hline
 
-Apple M5 &
-\textbf{10} &
-4,6 &
-\makecell{10 CPU + 10\\GPU} &
-n/d &
-n/d &
-SME (n/d) &
-n/d &
-Arm (licenciada) \\
+			Apple M5                              &
+			\textbf{10}                           &
+			4,6                                   &
+			\makecell{10 CPU + 10\\GPU}           &
+			n/d                                   &
+			n/d                                   &
+			SME (n/d)                             &
+			n/d                                   &
+			Arm (licenciada)                          \\
 
-\hline
+			\hline
 
-IBM z17 (Telum II) &
-\makecell{6 (2 grupos\\de 3)} &
-\textbf{5,5} &
-8 &
-n/d &
-24 TOPS (INT8) &
-\makecell{--- (acelerador\\no chip)} &
-n/d &
-\makecell{z/Architecture\\(proprietária)} \\
+			IBM z17 (Telum II)                    &
+			\makecell{6 (2 grupos\\de 3)}         &
+			\textbf{5,5}                          &
+			8                                     &
+			n/d                                   &
+			24 TOPS (INT8)                        &
+			\makecell{--- (acelerador\\no chip)}  &
+			n/d                                   &
+			\makecell{z/Architecture\\(proprietária)} \\
 
-\hline
+			\hline
 
-Fujitsu A64FX &
-4 &
-2,2 &
-48 + 4 &
-3,1 &
-$\approx 12,3^{a}$ (FP16) &
---- (apenas SIMD) &
-\textbf{0,33} &
-\makecell{Armv8.2-A + SVE\\(licenciada)} \\
+			Fujitsu A64FX                         &
+			4                                     &
+			2,2                                   &
+			48 + 4                                &
+			3,1                                   &
+			$\approx 12,3^{a}$ (FP16)             &
+			--- (apenas SIMD)                     &
+			\textbf{0,33}                         &
+			\makecell{Armv8.2-A + SVE\\(licenciada)}  \\
 
-\hline
+			\hline
 
-NVIDIA B200 &
-\makecell{1 por warp\\(SIMT)} &
-$\approx 2,0$ &
-74 SMs &
-40 &
-\textbf{9000 (FP4)} &
-n/a (GPU) &
-0,20 &
-\makecell{PTX/SASS\\(proprietária)} \\
+			NVIDIA B200                           &
+			\makecell{1 por warp\\(SIMT)}         &
+			$\approx 2,0$                         &
+			74 SMs                                &
+			40                                    &
+			\textbf{9000 (FP4)}                   &
+			n/a (GPU)                             &
+			0,20                                  &
+			\makecell{PTX/SASS\\(proprietária)}       \\
 
-\hline
+			\hline
 
-AMD MI300X &
-\makecell{1 por wavefront\\(SIMT)} &
-2,1 &
-38 CUs por XCD &
-\textbf{163,4} &
-2615 (FP8) &
-n/a (GPU) &
-0,03 &
-\makecell{CDNA 3\\(proprietária)} \\
+			AMD MI300X                            &
+			\makecell{1 por wavefront\\(SIMT)}    &
+			2,1                                   &
+			38 CUs por XCD                        &
+			\textbf{163,4}                        &
+			2615 (FP8)                            &
+			n/a (GPU)                             &
+			0,03                                  &
+			\makecell{CDNA 3\\(proprietária)}         \\
 
-\hline
+			\hline
 
-Tesla Dojo D1 &
-8 (2 threads) &
-2,0 &
-\textbf{354} &
---- (sem FP64) &
-362 (BF16/CFP8) &
-$512^{a}$ &
---- &
-\makecell{própria\\(proprietária)} \\
+			Tesla Dojo D1                         &
+			8 (2 threads)                         &
+			2,0                                   &
+			\textbf{354}                          &
+			--- (sem FP64)                        &
+			362 (BF16/CFP8)                       &
+			$512^{a}$                             &
+			---                                   &
+			\makecell{própria\\(proprietária)}        \\
 
-\hline
+			\hline
 
-Sophon SG2044 &
-3 &
-2,6 &
-64 &
-n/d &
-n/d &
---- &
-n/d &
-RISC-V (aberta) \\
+			Sophon SG2044                         &
+			3                                     &
+			2,6                                   &
+			64                                    &
+			n/d                                   &
+			n/d                                   &
+			---                                   &
+			n/d                                   &
+			RISC-V (aberta)                           \\
 
-\hline
-\end{tabular}%
-}
+			\hline
+		\end{tabular}%
+	}
 
-\vspace{2pt}
+	\vspace{2pt}
 
-\begin{minipage}{\textwidth}
-\footnotesize
-$^{a}$ Estimativas pela Eq.~(1):
-Xeon 6980P com 128 núcleos a 2,0 GHz,
-32 FLOP FP64 e 1024 ops BF16 por ciclo
-[5], [9], [10]; e 12 canais MRDIMM-8000
-(844,8 GB/s);
-A64FX com FP16 = 4 $\times$ FP64 [17], [19];
-Dojo com 1 TFLOPS BF16 por nó a 2 GHz [29].
-Fontes dos demais valores: Seção III.
-n/d: não divulgado;
----: não se aplica.
-\end{minipage}
+	\begin{minipage}{\textwidth}
+		\footnotesize
+		$^{a}$ Estimativas pela Eq.~(1):
+		Xeon 6980P com 128 núcleos a 2,0 GHz,
+		32 FLOP FP64 e 1024 ops BF16 por ciclo
+		\cite{wccftech,heise,intel}; e 12 canais MRDIMM-8000
+		(844,8 GB/s);
+		A64FX com FP16 = 4 $\times$ FP64
+		\cite{fujitsu-datasheet,fujitsu-manual};
+		Dojo com 1 TFLOPS BF16 por nó a 2 GHz.
+		Fontes dos demais valores: Seção III.
+		n/d: não divulgado;
+		---: não se aplica.
+	\end{minipage}
 
 \end{table*}
 
@@ -219,11 +223,11 @@ n/d: não divulgado;
 
 \subsection{Intel Xeon 6}
 
-A família Xeon 6 tem duas linhas: P-core, com núcleos Redwood Cove, e E-core, com núcleos menores, sem AVX-512 nem AMX \cite{alcorn2}. O Xeon 6980P tem 128 núcleos distribuídos em três chiplets de computação, frequência de 2,0 GHz (base) a 3,9 GHz (turbo). \cite{wccftech}, \cite{heise}. O Redwood Cove decodifica 6 instruções x86 por ciclo, aloca 6 micro-operações por ciclo, tem ROB de 512 entradas e 12 portas de execução \cite{alcorn1}. Como o x86 é CISC, as instruções são traduzidas em micro-operações \cite{alcorn1}. A FPU tem duas unidades FMA de 512 bits (AVX-512) \cite{alcorn1}, \cite{sisoftware}. O núcleo inclui ainda o AMX: oito registradores de blocos (tiles) e uma unidade de multiplicação de matrizes que suporta BF16 e INT8 \cite{intel}, e FP16 \cite{wccftech}.
+A família Xeon 6 tem duas linhas: P-core, com núcleos Redwood Cove, e E-core, com núcleos menores, sem AVX-512 nem AMX \cite{alcorn2}. O Xeon 6980P tem 128 núcleos distribuídos em três chiplets de computação, frequência de 2,0 GHz (base) a 3,9 GHz (turbo) \cite{wccftech,heise}. O Redwood Cove decodifica 6 instruções x86 por ciclo, aloca 6 micro-operações por ciclo, tem ROB de 512 entradas e 12 portas de execução \cite{alcorn1}. Como o x86 é CISC, as instruções são traduzidas em micro-operações \cite{alcorn1}. A FPU tem duas unidades FMA de 512 bits (AVX-512) \cite{alcorn1,sisoftware}. O núcleo inclui ainda o AMX: oito registradores de blocos (tiles) e uma unidade de multiplicação de matrizes que suporta BF16 e INT8 \cite{intel}, e FP16 \cite{wccftech}.
 
 \subsection{Apple M5}
 
-O M5 combina 4 núcleos de desempenho e 6 de eficiência, uma GPU de 10 núcleos com um acelerador neural em cada núcleo e um Neural Engine de 16 núcleos \cite{apple}. Medições independentes indicam que o núcleo de desempenho decodifica 10 instruções por ciclo, a até 4,6 GHz \cite{lemire}, \cite{m5}. Cada núcleo de desempenho tem quatro unidades FP/SIMD de 128 bits (NEON) \cite{lemire}, \cite{m5}, e uma divisão FP64 leva 9 ciclos \cite{m5}. A vazão matricial da CPU vem da unidade SME (Scalable Matrix Extension) \cite{lemire}.
+O M5 combina 4 núcleos de desempenho e 6 de eficiência, uma GPU de 10 núcleos com um acelerador neural em cada núcleo e um Neural Engine de 16 núcleos \cite{apple}. Medições independentes indicam que o núcleo de desempenho decodifica 10 instruções por ciclo, a até 4,6 GHz \cite{lemire,m5}. Cada núcleo de desempenho tem quatro unidades FP/SIMD de 128 bits (NEON) \cite{lemire,m5}, e uma divisão FP64 leva 9 ciclos \cite{m5}. A vazão matricial da CPU vem da unidade SME (Scalable Matrix Extension) \cite{lemire}.
 
 \subsection{IBM z17 (Telum II)}
 
@@ -233,15 +237,15 @@ Baseado na z/Architecture, o processador possui oito núcleos por chip operando 
 
 Desenvolvido para computação de alto desempenho (HPC), o processador é utilizado no supercomputador Fugaku. Possui 48 núcleos de computação e até quatro núcleos auxiliares, com frequência de até 2,2 GHz, e utiliza a arquitetura Armv8.2-A com a extensão vetorial SVE \cite{fujitsu-datasheet}. Cada núcleo possui um pipeline superescalar com execução fora de ordem, capaz de decodificar normalmente até quatro instruções por ciclo \cite{fujitsu-manual}. A FPU possui duas unidades FMA de 512 bits, permitindo realizar até 32 operações FP64 por ciclo por núcleo. A 2,2 GHz, o chip apresenta desempenho teórico de 3,38 TFLOPS em FP64 e 13,52 TFLOPS em FP16. O processador também utiliza memória HBM2, com largura de banda de 1024 GB/s, favorecendo a alimentação das unidades de execução \cite{fujitsu-datasheet}.
 
- \subsection{NVIDIA B200 (Blackwell)}
+\subsection{NVIDIA B200 (Blackwell)}
 
 O NVIDIA B200 utiliza a arquitetura Blackwell, organizada em \emph{Streaming Multiprocessors} (SMs), que executam \emph{warps} de 32 threads no modelo SIMT Cada SM possui quatro escalonadores; cada um emite uma instrução de um warp pronto por oportunidade de emissão. A alternância entre warps oculta latências e mantém os pipelines ocupados. Cada SM dispõe de 128 núcleos FP32 e quatro Tensor Cores de quinta geração, que aceleram operações matriciais com FP16, BF16, TF32 e FP8. A memória compartilhada  divide 256~KB com o cache L1. Registradores e memória compartilhada limitam os warps residentes e a ocultação de latências \cite{nvidia}.
 
 
 
- \subsection{AMD Instinct MI300}
+\subsection{AMD Instinct MI300}
 
- O AMD Instinct MI300 organiza o processamento gráfico em Accelerator Complex Dies (XCDs). Cada XCD possui 40 Compute Units (CUs). Cada CU constitui um núcleo com busca e escalonamento de instruções, unidades escalares, vetoriais e matriciais e unidades de load/storage \cite{amd}.  Em relação às unidades de ponto flutuante, o MI300 é capaz de realizar operações de ponto flutuante de baixa precisão com FP8, FP16 e BF16, além das operações convencionais de 32 bits \cite{amd}.
+O AMD Instinct MI300 organiza o processamento gráfico em Accelerator Complex Dies (XCDs). Cada XCD possui 40 Compute Units (CUs). Cada CU constitui um núcleo com busca e escalonamento de instruções, unidades escalares, vetoriais e matriciais e unidades de load/storage \cite{amd}.  Em relação às unidades de ponto flutuante, o MI300 é capaz de realizar operações de ponto flutuante de baixa precisão com FP8, FP16 e BF16, além das operações convencionais de 32 bits \cite{amd}.
 
 \subsection{Tesla Dojo (chip D1)}
 
@@ -258,8 +262,6 @@ A Tabela I resume oito critérios ligados ao tema. Os valores em negrito indicam
 \section{Conclusão e Tendências Futuras}
 
 Os oito processadores mostram que não existe um pipeline ideal, e sim escolhas ajustadas a cada aplicação. CPUs de propósito geral, como Xeon 6, M5 e z17, ainda investem em núcleos superescalares largos e fora de ordem para reduzir a latência de uma thread. Aceleradores como B200, MI300 e Dojo trocam ILP por paralelismo de threads e por unidades matriciais. O A64FX e o SG2044 mostram que extensões vetoriais escaláveis (SVE e RVV) são uma alternativa intermediária.
-
-\clearpage
 
 \bibliographystyle{IEEEtran}
 \bibliography{referencias}

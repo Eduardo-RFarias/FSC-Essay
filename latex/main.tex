@@ -1,31 +1,27 @@
 \documentclass[conference]{IEEEtran}
 
 \usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
 \usepackage[brazilian]{babel}
 \usepackage{cite}
 \usepackage{xurl}
 \usepackage{microtype}
-\usepackage{graphicx}
 \usepackage{array}
-\usepackage{makecell}
-\usepackage{placeins}
-\usepackage{stfloats}
+\usepackage[hidelinks]{hyperref}
 
 \title{Pipeline de Execução, Unidade de Ponto Flutuante e Execução Superescalar em Processadores Modernos}
 
 \author{
-\IEEEauthorblockN{Arthur Leite}
-\IEEEauthorblockA{Universidade de Brasília}
-\and
-\IEEEauthorblockN{Eduardo Farias}
-\IEEEauthorblockA{Universidade de Brasília}
-\and
-\IEEEauthorblockN{Leonardo Machado}
-\IEEEauthorblockA{Universidade de Brasília}
-\and
-\IEEEauthorblockN{Renato de Paiva}
-\IEEEauthorblockA{Universidade de Brasília}
+    \IEEEauthorblockN{Arthur Leite}
+    \IEEEauthorblockA{Universidade de Brasília}
+    \and
+    \IEEEauthorblockN{Eduardo Farias}
+    \IEEEauthorblockA{Universidade de Brasília}
+    \and
+    \IEEEauthorblockN{Leonardo Machado}
+    \IEEEauthorblockA{Universidade de Brasília}
+    \and
+    \IEEEauthorblockN{Renato de Paiva}
+    \IEEEauthorblockA{Universidade de Brasília}
 }
 
 \begin{document}
@@ -70,7 +66,46 @@ O padrão IEEE 754-2019 define formatos binários de 16, 32, 64 e 128 bits, form
 \end{equation}
 
 em que N é o número de núcleos, f a frequência, U o número de unidades FMA por núcleo, L o número de elementos por vetor e o fator 2 conta a multiplicação e a soma da FMA.
-\begin{table*}[!b]
+
+\section{Pipeline, FPU e Superescalaridade em Processadores Modernos}
+\label{sec:processadores}
+
+\subsection{Intel Xeon 6}
+
+A família Xeon 6 tem duas linhas: P-core, com núcleos Redwood Cove, e E-core, com núcleos menores, sem AVX-512 nem AMX \cite{alcorn2}. O Xeon 6980P tem 128 núcleos distribuídos em três chiplets de computação, frequência de 2,0 GHz (base) a 3,9 GHz (turbo) \cite{wccftech,heise}. O Redwood Cove decodifica 6 instruções x86 por ciclo, aloca 6 micro-operações por ciclo, tem ROB de 512 entradas e 12 portas de execução \cite{alcorn1}. Como o x86 é CISC, as instruções são traduzidas em micro-operações \cite{alcorn1}. A FPU tem duas unidades FMA de 512 bits (AVX-512) \cite{alcorn1,sisoftware}. O núcleo inclui ainda o AMX: oito registradores de blocos (tiles) e uma unidade de multiplicação de matrizes que suporta BF16 e INT8 \cite{intel}, e FP16 \cite{wccftech}.
+
+\subsection{Apple M5}
+
+O M5 combina 4 núcleos de desempenho e 6 de eficiência, uma GPU de 10 núcleos com um acelerador neural em cada núcleo e um Neural Engine de 16 núcleos \cite{apple}. Medições independentes indicam que o núcleo de desempenho decodifica 10 instruções por ciclo, a até 4,6 GHz \cite{lemire,m5}. Cada núcleo de desempenho tem quatro unidades FP/SIMD de 128 bits (NEON) \cite{lemire,m5}, e uma divisão FP64 leva 9 ciclos \cite{m5}. A vazão matricial da CPU vem da unidade SME (Scalable Matrix Extension) \cite{lemire}.
+
+\subsection{IBM z17 (Telum II)}
+
+Baseado na z/Architecture, o processador possui oito núcleos por chip operando a 5,5 GHz. Cada núcleo possui um pipeline superescalar, capaz de decodificar até seis instruções por ciclo, com execução fora de ordem \cite{ibm-z17}. Em relação às operações de ponto flutuante, o processador suporta operações binárias e decimais, além de instruções vetoriais SIMD de 128 bits. O suporte ao ponto flutuante decimal é particularmente importante para aplicações financeiras. O chip também possui um acelerador dedicado à inteligência artificial, com capacidade de processamento de até 24 TOPS e suporte a operações INT8 \cite{ibm-z17-guide}.
+
+\subsection{Fujitsu A64FX}
+
+Desenvolvido para computação de alto desempenho (HPC), o processador é utilizado no supercomputador Fugaku. Possui 48 núcleos de computação e até quatro núcleos auxiliares, com frequência de até 2,2 GHz, e utiliza a arquitetura Armv8.2-A com a extensão vetorial SVE \cite{fujitsu-datasheet}. Cada núcleo possui um pipeline superescalar com execução fora de ordem, capaz de decodificar normalmente até quatro instruções por ciclo \cite{fujitsu-manual}. A FPU possui duas unidades FMA de 512 bits, permitindo realizar até 32 operações FP64 por ciclo por núcleo. A 2,2 GHz, o chip apresenta desempenho teórico de 3,38 TFLOPS em FP64 e 13,52 TFLOPS em FP16. O processador também utiliza memória HBM2, com largura de banda de 1024 GB/s, favorecendo a alimentação das unidades de execução \cite{fujitsu-datasheet}.
+
+\subsection{NVIDIA B200 (Blackwell)}
+
+O NVIDIA B200 utiliza a arquitetura Blackwell, organizada em \emph{Streaming Multiprocessors} (SMs), que executam \emph{warps} de 32 threads no modelo SIMT Cada SM possui quatro escalonadores; cada um emite uma instrução de um warp pronto por oportunidade de emissão. A alternância entre warps oculta latências e mantém os pipelines ocupados. Cada SM dispõe de 128 núcleos FP32 e quatro Tensor Cores de quinta geração, que aceleram operações matriciais com FP16, BF16, TF32 e FP8. A memória compartilhada  divide 256~KB com o cache L1. Registradores e memória compartilhada limitam os warps residentes e a ocultação de latências \cite{nvidia}.
+
+\subsection{AMD Instinct MI300}
+
+O AMD Instinct MI300 organiza o processamento gráfico em Accelerator Complex Dies (XCDs). Cada XCD possui 40 Compute Units (CUs). Cada CU constitui um núcleo com busca e escalonamento de instruções, unidades escalares, vetoriais e matriciais e unidades de load/storage \cite{amd}.  Em relação às unidades de ponto flutuante, o MI300 é capaz de realizar operações de ponto flutuante de baixa precisão com FP8, FP16 e BF16, além das operações convencionais de 32 bits \cite{amd}.
+
+\subsection{Tesla Dojo (chip D1)}
+
+O Tesla Dojo D1 é um \emph{die} para treinamento de \emph{machine learning} formado por 354 nós Dojo. Cada nó é uma CPU superescalar e \emph{multithreaded}, com \emph{fetch} de até oito instruções, \emph{decode} de oito instruções por ciclo, \emph{scheduler} escalar de quatro instruções por ciclo e \emph{scheduler} vetorial de duas instruções por ciclo; ambos suportam SMT de quatro vias \cite{tesla-dojo}. A capacidade de ponto flutuante está no \emph{datapath} vetorial, com SIMD de 64 B, unidades matriciais $8 \times 8 \times 4$, execução mascarada e formatos FP32, FP16, BFP16, CFP8 e CFP16. A Tesla não detalha uma FPU escalar ou a política de \emph{issue}; no nível do \emph{die}, divulga 362 TFLOPS em BFP16/CFP8 e 22 TFLOPS em FP32 a 2 GHz \cite{tesla-dojo}.
+
+\subsection{Sophgo Sophon SG2042 (RISC-V)}
+
+O Sophon SG2042 integra 64 núcleos RISC-V XuanTie C920 a 2,0 GHz. O C920 possui \emph{pipeline} superescalar de 12 estágios e execução fora de ordem, com \emph{fetch} de até oito instruções, três decodificadores, renomeação e \emph{dispatch} de até quatro instruções por ciclo, \emph{issue} e execução de até oito instruções por ciclo e duas unidades de \emph{load/store}; o \emph{retirement} em ordem conclui até três instruções por ciclo \cite{brown2024sg2042,thead-c920}. Cada núcleo possui FPU com FP16, FP32, FP64 e FMA, cuja latência é de cinco ciclos em FP32 e quatro em FP16. A extensão RVV v0.7.1 fornece vetores de 128 bits para FP16 e FP32, explorando paralelismo vetorial dentro do núcleo \cite{sophgo-sg2042-docs,thead-c920}.
+
+\section{Análise Comparativa}
+\label{sec:analise}
+
+\begin{table*}
 	\centering
 	\caption{Recomendação de uso na amostra de processadores}
 	\label{tab:comparativo_processadores}
@@ -127,53 +162,11 @@ em que N é o número de núcleos, f a frequência, U o número de unidades FMA 
 	\end{tabular}
 \end{table*}
 
-\section{Pipeline, FPU e Superescalaridade em Processadores Modernos}
-\label{sec:processadores}
-
-\subsection{Intel Xeon 6}
-
-A família Xeon 6 tem duas linhas: P-core, com núcleos Redwood Cove, e E-core, com núcleos menores, sem AVX-512 nem AMX \cite{alcorn2}. O Xeon 6980P tem 128 núcleos distribuídos em três chiplets de computação, frequência de 2,0 GHz (base) a 3,9 GHz (turbo) \cite{wccftech,heise}. O Redwood Cove decodifica 6 instruções x86 por ciclo, aloca 6 micro-operações por ciclo, tem ROB de 512 entradas e 12 portas de execução \cite{alcorn1}. Como o x86 é CISC, as instruções são traduzidas em micro-operações \cite{alcorn1}. A FPU tem duas unidades FMA de 512 bits (AVX-512) \cite{alcorn1,sisoftware}. O núcleo inclui ainda o AMX: oito registradores de blocos (tiles) e uma unidade de multiplicação de matrizes que suporta BF16 e INT8 \cite{intel}, e FP16 \cite{wccftech}.
-
-\subsection{Apple M5}
-
-O M5 combina 4 núcleos de desempenho e 6 de eficiência, uma GPU de 10 núcleos com um acelerador neural em cada núcleo e um Neural Engine de 16 núcleos \cite{apple}. Medições independentes indicam que o núcleo de desempenho decodifica 10 instruções por ciclo, a até 4,6 GHz \cite{lemire,m5}. Cada núcleo de desempenho tem quatro unidades FP/SIMD de 128 bits (NEON) \cite{lemire,m5}, e uma divisão FP64 leva 9 ciclos \cite{m5}. A vazão matricial da CPU vem da unidade SME (Scalable Matrix Extension) \cite{lemire}.
-
-\subsection{IBM z17 (Telum II)}
-
-Baseado na z/Architecture, o processador possui oito núcleos por chip operando a 5,5 GHz. Cada núcleo possui um pipeline superescalar, capaz de decodificar até seis instruções por ciclo, com execução fora de ordem \cite{ibm-z17}. Em relação às operações de ponto flutuante, o processador suporta operações binárias e decimais, além de instruções vetoriais SIMD de 128 bits. O suporte ao ponto flutuante decimal é particularmente importante para aplicações financeiras. O chip também possui um acelerador dedicado à inteligência artificial, com capacidade de processamento de até 24 TOPS e suporte a operações INT8 \cite{ibm-z17-guide}.
-
-\subsection{Fujitsu A64FX}
-
-Desenvolvido para computação de alto desempenho (HPC), o processador é utilizado no supercomputador Fugaku. Possui 48 núcleos de computação e até quatro núcleos auxiliares, com frequência de até 2,2 GHz, e utiliza a arquitetura Armv8.2-A com a extensão vetorial SVE \cite{fujitsu-datasheet}. Cada núcleo possui um pipeline superescalar com execução fora de ordem, capaz de decodificar normalmente até quatro instruções por ciclo \cite{fujitsu-manual}. A FPU possui duas unidades FMA de 512 bits, permitindo realizar até 32 operações FP64 por ciclo por núcleo. A 2,2 GHz, o chip apresenta desempenho teórico de 3,38 TFLOPS em FP64 e 13,52 TFLOPS em FP16. O processador também utiliza memória HBM2, com largura de banda de 1024 GB/s, favorecendo a alimentação das unidades de execução \cite{fujitsu-datasheet}.
-
-\subsection{NVIDIA B200 (Blackwell)}
-
-O NVIDIA B200 utiliza a arquitetura Blackwell, organizada em \emph{Streaming Multiprocessors} (SMs), que executam \emph{warps} de 32 threads no modelo SIMT Cada SM possui quatro escalonadores; cada um emite uma instrução de um warp pronto por oportunidade de emissão. A alternância entre warps oculta latências e mantém os pipelines ocupados. Cada SM dispõe de 128 núcleos FP32 e quatro Tensor Cores de quinta geração, que aceleram operações matriciais com FP16, BF16, TF32 e FP8. A memória compartilhada  divide 256~KB com o cache L1. Registradores e memória compartilhada limitam os warps residentes e a ocultação de latências \cite{nvidia}.
-
-
-
-\subsection{AMD Instinct MI300}
-
-O AMD Instinct MI300 organiza o processamento gráfico em Accelerator Complex Dies (XCDs). Cada XCD possui 40 Compute Units (CUs). Cada CU constitui um núcleo com busca e escalonamento de instruções, unidades escalares, vetoriais e matriciais e unidades de load/storage \cite{amd}.  Em relação às unidades de ponto flutuante, o MI300 é capaz de realizar operações de ponto flutuante de baixa precisão com FP8, FP16 e BF16, além das operações convencionais de 32 bits \cite{amd}.
-
-\subsection{Tesla Dojo (chip D1)}
-
-O Tesla Dojo D1 é um \emph{die} para treinamento de \emph{machine learning} formado por 354 nós Dojo. Cada nó é uma CPU superescalar e \emph{multithreaded}, com \emph{fetch} de até oito instruções, \emph{decode} de oito instruções por ciclo, \emph{scheduler} escalar de quatro instruções por ciclo e \emph{scheduler} vetorial de duas instruções por ciclo; ambos suportam SMT de quatro vias \cite{tesla-dojo}. A capacidade de ponto flutuante está no \emph{datapath} vetorial, com SIMD de 64 B, unidades matriciais $8 \times 8 \times 4$, execução mascarada e formatos FP32, FP16, BFP16, CFP8 e CFP16. A Tesla não detalha uma FPU escalar ou a política de \emph{issue}; no nível do \emph{die}, divulga 362 TFLOPS em BFP16/CFP8 e 22 TFLOPS em FP32 a 2 GHz \cite{tesla-dojo}.
-
-\subsection{Sophgo Sophon SG2042 (RISC-V)}
-
-O Sophon SG2042 integra 64 núcleos RISC-V XuanTie C920 a 2,0 GHz. O C920 possui \emph{pipeline} superescalar de 12 estágios e execução fora de ordem, com \emph{fetch} de até oito instruções, três decodificadores, renomeação e \emph{dispatch} de até quatro instruções por ciclo, \emph{issue} e execução de até oito instruções por ciclo e duas unidades de \emph{load/store}; o \emph{retirement} em ordem conclui até três instruções por ciclo \cite{brown2024sg2042,thead-c920}. Cada núcleo possui FPU com FP16, FP32, FP64 e FMA, cuja latência é de cinco ciclos em FP32 e quatro em FP16. A extensão RVV v0.7.1 fornece vetores de 128 bits para FP16 e FP32, explorando paralelismo vetorial dentro do núcleo \cite{sophgo-sg2042-docs,thead-c920}.
-
-\section{Análise Comparativa}
-\label{sec:analise}
-
 A Tabela~\ref{tab:comparativo_processadores} organiza a comparação por caso de uso, pois frequência, número de unidades e pico de FLOPS não possuem a mesma interpretação entre CPUs, GPUs e aceleradores dedicados. Cada recomendação é condicionada às características arquiteturais documentadas e à amostra estudada; ela não representa um resultado de \emph{benchmark} nem uma superioridade universal.
 
 Entre as CPUs, Xeon 6 e M5 são adequados quando se busca integração entre execução de propósito geral e aceleração local. O z17 se diferencia pelo suporte a aritmética decimal, relevante para aplicações transacionais, enquanto o A64FX combina vetores SVE com HBM2 para aplicações científicas limitadas por largura de banda. O SG2042 prioriza abertura e extensibilidade: a ISA RISC-V é um padrão modular e livre de \emph{royalties}, o que favorece pesquisa e prototipagem, mas não implica maior desempenho por si só \cite{riscv-open}.
 
 B200, MI300X e D1 priorizam vazão paralela em vez de baixa latência para uma única thread. A B200 é indicada quando formatos de baixa precisão e Tensor Cores são determinantes; a MI300X quando FP64 em GPU é importante; e o D1 quando a aplicação pode explorar nós de computação, SRAM local e comunicação em malha projetados conjuntamente. A coluna de limitações ressalta que a escolha final também depende do ecossistema de software, da portabilidade do código e da precisão numérica exigida.
-
-
 
 \section{Conclusão e Tendências Futuras}
 \label{sec:conclusao}
@@ -181,6 +174,6 @@ B200, MI300X e D1 priorizam vazão paralela em vez de baixa latência para uma �
 Os oito processadores mostram que não existe um pipeline ideal, e sim escolhas ajustadas a cada aplicação. CPUs de propósito geral, como Xeon 6, M5, z17 e SG2042, ainda investem em núcleos superescalares largos e fora de ordem para reduzir a latência de uma thread. Aceleradores como B200, MI300 e Dojo trocam ILP por paralelismo de threads e por unidades matriciais. O A64FX e o SG2042 mostram que extensões vetoriais escaláveis (SVE e RVV) são uma alternativa intermediária.
 
 \bibliographystyle{IEEEtran}
-\bibliography{referencias}
+\bibliography{references}
 
 \end{document}

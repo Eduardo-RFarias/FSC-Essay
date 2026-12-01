@@ -27,7 +27,7 @@ docker compose run --build --rm format
 Este comando atualiza diretamente os arquivos em `latex/` usando:
 
 - [`latexindent`](https://github.com/cmhughes/latexindent.pl) para `main.tex`;
-- [`bibtex-tidy`](https://github.com/FlamingTempura/bibtex-tidy) para `referencias.bib`.
+- [`bibtex-tidy`](https://github.com/FlamingTempura/bibtex-tidy) para `references.bib`.
 
 ## Estrutura do projeto
 
@@ -37,7 +37,7 @@ Este comando atualiza diretamente os arquivos em `latex/` usando:
 ├── docker-compose.yaml        # Serviços `build` e `format`
 ├── latex/
 │   ├── main.tex               # Código-fonte do documento
-│   └── referencias.bib        # Base de referências BibTeX
+│   └── references.bib        # Base de referências BibTeX
 ├── scripts/
 │   ├── build.sh               # Pipeline LaTeX → BibTeX → LaTeX ×2
 │   └── format.sh              # Pipeline de formatação dos arquivos-fonte
@@ -48,8 +48,8 @@ Este comando atualiza diretamente os arquivos em `latex/` usando:
 
 O projeto usa a estrutura padrão do BibTeX com o estilo IEEEtran:
 
-- `latex/main.tex` cita as entradas com `\cite{chave}` e seleciona a base de dados com `\bibliography{referencias}`;
-- `latex/referencias.bib` é a única fonte das entradas bibliográficas;
+- `latex/main.tex` cita as entradas com `\cite{chave}` e seleciona a base de dados com `\bibliography{references}`;
+- `latex/references.bib` é a única fonte das entradas bibliográficas;
 - durante a compilação, o BibTeX gera `build/main.bbl`. Não edite esse arquivo gerado.
 
 ## Solução de problemas

@@ -33,7 +33,7 @@
 \maketitle
 
 \begin{abstract}
-	Este artigo analisa como oito processadores contemporâneos, Intel Xeon 6, Apple M5, IBM z17, NVIDIA B200, AMD Instinct MI300, Tesla Dojo D1, Sophgo Sophon SG2044 e Fujitsu A64FX organizam o pipeline de execução, a unidade de ponto flutuante e a emissão superescalar de instruções.
+	Este artigo analisa como oito processadores contemporâneos, Intel Xeon 6, Apple M5, IBM z17, NVIDIA B200, AMD Instinct MI300, Tesla Dojo D1, Sophgo Sophon SG2042 e Fujitsu A64FX organizam o pipeline de execução, a unidade de ponto flutuante e a emissão superescalar de instruções.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -186,9 +186,9 @@ em que N é o número de núcleos, f a frequência, U o número de unidades FMA 
 
 			\hline
 
-			Sophon SG2044                         &
+			Sophon SG2042                         &
 			3                                     &
-			2,6                                   &
+			2,0                                   &
 			64                                    &
 			n/d                                   &
 			n/d                                   &
@@ -249,9 +249,15 @@ O AMD Instinct MI300 organiza o processamento gráfico em Accelerator Complex Di
 
 \subsection{Tesla Dojo (chip D1)}
 
+O Tesla Dojo D1 é um \emph{die} de 7 nm para treinamento de \emph{machine learning}, composto por 354 nós de processamento Dojo e 440 MB de SRAM. Cada nó é uma CPU de alta vazão com memória local e interface de rede próprias. Seu pipeline busca até oito instruções em uma janela de 32 B e decodifica oito instruções por ciclo para até duas threads. A largura diminui para um escalonador escalar de quatro vias, com duas ALUs inteiras e duas unidades de endereço, e para um escalonador vetorial de duas vias. Ambos os escalonadores possuem SMT de quatro vias; assim, threads de computação e de comunicação podem compartilhar o nó \cite{tesla-dojo}.
 
-\subsection{Sophgo Sophon SG2044 (RISC-V)}
+A Tesla caracteriza o nó como superescalar e \emph{multithreaded}, mas não divulga a política de emissão, estruturas de execução fora de ordem nem uma FPU escalar separada. A capacidade numérica documentada está no caminho vetorial: uma unidade SIMD de 64 B e unidades de multiplicação de matrizes $8 \times 8 \times 4$, com execução mascarada. Os formatos incluem FP32, FP16, BFP16, CFP8 e CFP16, priorizando faixa e densidade adequadas ao treinamento. No nível do \emph{die}, o D1 alcança 362 TFLOPS em BFP16/CFP8 e 22 TFLOPS em FP32 a 2 GHz \cite{tesla-dojo}.
 
+\subsection{Sophgo Sophon SG2042 (RISC-V)}
+
+O Sophon SG2042 integra 64 núcleos RISC-V XuanTie C920 a 2,0 GHz, organizados em 16 \emph{clusters} de quatro núcleos. O C920 possui pipeline de 12 estágios, execução fora de ordem e organização superescalar. Por núcleo, a busca processa até oito instruções, há três decodificadores, renomeação e despacho de quatro vias, emissão e execução de até oito vias e duas unidades de \emph{load/store}; a aposentadoria em ordem conclui até três instruções por ciclo. Predição de desvios, \emph{prefetch} e renomeação de registradores físicos auxiliam a manter as unidades de execução alimentadas \cite{brown2024sg2042,thead-c920}.
+
+Cada núcleo contém uma FPU que suporta FP16, FP32 e FP64, incluindo instruções FMA. As latências documentadas para FMA são cinco ciclos em FP32 e quatro ciclos em FP16. O SG2042 também implementa a extensão vetorial RISC-V RVV v0.7.1 com vetores de 128 bits, capazes de operar sobre elementos FP16 e FP32; essa combinação oferece vetorização dentro de cada núcleo, em contraste com o paralelismo SIMT das GPUs. A documentação do chip anuncia 256 Gops/s para ponto flutuante FP16, mas não define a contagem de operações de FMA, portanto o valor não é convertido diretamente para FLOPS \cite{sophgo-sg2042-docs,thead-c920}.
 
 \section{Análise Comparativa}
 
@@ -261,7 +267,7 @@ A Tabela I resume oito critérios ligados ao tema. Os valores em negrito indicam
 
 \section{Conclusão e Tendências Futuras}
 
-Os oito processadores mostram que não existe um pipeline ideal, e sim escolhas ajustadas a cada aplicação. CPUs de propósito geral, como Xeon 6, M5 e z17, ainda investem em núcleos superescalares largos e fora de ordem para reduzir a latência de uma thread. Aceleradores como B200, MI300 e Dojo trocam ILP por paralelismo de threads e por unidades matriciais. O A64FX e o SG2044 mostram que extensões vetoriais escaláveis (SVE e RVV) são uma alternativa intermediária.
+Os oito processadores mostram que não existe um pipeline ideal, e sim escolhas ajustadas a cada aplicação. CPUs de propósito geral, como Xeon 6, M5, z17 e SG2042, ainda investem em núcleos superescalares largos e fora de ordem para reduzir a latência de uma thread. Aceleradores como B200, MI300 e Dojo trocam ILP por paralelismo de threads e por unidades matriciais. O A64FX e o SG2042 mostram que extensões vetoriais escaláveis (SVE e RVV) são uma alternativa intermediária.
 
 \bibliographystyle{IEEEtran}
 \bibliography{referencias}

@@ -14,7 +14,7 @@ Na raiz do repositório, execute:
 docker compose run --build --rm build
 ```
 
-O PDF será gerado em `build/main.pdf`. A primeira execução pode demorar devido ao download da imagem TeX Live.
+O PDF será gerado em `build/main.pdf`. A primeira execução pode demorar devido ao download e à instalação dos pacotes LaTeX.
 
 ## Editar e formatar
 

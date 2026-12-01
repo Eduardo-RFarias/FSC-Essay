@@ -1,63 +1,52 @@
 # Ensaio de FSC
 
-Este projeto compila o ensaio em LaTeX usando Docker. Não é necessária uma instalação local de TeX.
+Ensaio sobre **pipeline de execução, unidade de ponto flutuante e execução superescalar em processadores modernos**, escrito em LaTeX no formato IEEEtran.
 
-## Requisitos
+**Autores:** Arthur Leite, Eduardo Farias, Leonardo Machado e Renato de Paiva — Universidade de Brasília.
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) com Docker Compose v2
+## Compilar o PDF
 
-## Comandos
+É necessário ter Docker com Docker Compose v2. Não é preciso instalar LaTeX na máquina.
 
-Execute estes comandos dentro do diretório `essay/`.
-
-### Compilar o PDF
+Na raiz do repositório, execute:
 
 ```sh
 docker compose run --build --rm build
 ```
 
-O documento gerado é gravado em `build/main.pdf`. A opção `--build` reconstrói a imagem, incluindo quaisquer alterações em `latex/`.
+O PDF será gerado em `build/main.pdf`. A primeira execução pode demorar devido ao download da imagem TeX Live.
 
-### Formatar os arquivos LaTeX e BibTeX
+## Editar e formatar
+
+- Edite o texto em [`latex/main.tex`](latex/main.tex).
+- Adicione referências em [`latex/references.bib`](latex/references.bib) e cite-as no texto com `\cite{chave}`.
+- Não edite os arquivos de `build/`: eles são gerados pela compilação.
+
+Para formatar os arquivos LaTeX e BibTeX:
 
 ```sh
 docker compose run --build --rm format
 ```
 
-Este comando atualiza diretamente os arquivos em `latex/` usando:
+Esse comando altera os arquivos-fonte diretamente. Confira as alterações antes de fazer commit. Depois de editar ou formatar, execute novamente o comando de compilação para atualizar o PDF.
 
-- [`latexindent`](https://github.com/cmhughes/latexindent.pl) para `main.tex`;
-- [`bibtex-tidy`](https://github.com/FlamingTempura/bibtex-tidy) para `references.bib`.
+## Organização
 
-## Estrutura do projeto
-
-```text
-.
-├── Dockerfile                 # Imagem com TeX e ferramentas de formatação
-├── docker-compose.yaml        # Serviços `build` e `format`
-├── latex/
-│   ├── main.tex               # Código-fonte do documento
-│   └── references.bib        # Base de referências BibTeX
-├── scripts/
-│   ├── build.sh               # Pipeline LaTeX → BibTeX → LaTeX ×2
-│   └── format.sh              # Pipeline de formatação dos arquivos-fonte
-└── build/                     # PDF e arquivos auxiliares gerados
-```
-
-## Bibliografia
-
-O projeto usa a estrutura padrão do BibTeX com o estilo IEEEtran:
-
-- `latex/main.tex` cita as entradas com `\cite{chave}` e seleciona a base de dados com `\bibliography{references}`;
-- `latex/references.bib` é a única fonte das entradas bibliográficas;
-- durante a compilação, o BibTeX gera `build/main.bbl`. Não edite esse arquivo gerado.
-
-## Licenças
-
-O artigo, seus arquivos-fonte em `latex/` e o PDF gerado estão licenciados sob a [Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)](latex/LICENSE). Ao reutilizá-los, atribua a autoria a Arthur Leite, Eduardo Farias, Leonardo Machado e Renato de Paiva, indique alterações e inclua uma referência à licença.
-
-Os scripts, arquivos de configuração e automações do projeto são disponibilizados sob a [Licença MIT](LICENSE). Materiais de terceiros citados ou referenciados permanecem sujeitos às respectivas licenças e direitos.
+| Caminho                              | Conteúdo                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| `latex/`                             | Texto do ensaio e referências bibliográficas                             |
+| `scripts/`                           | Scripts de compilação e formatação                                       |
+| `Dockerfile` e `docker-compose.yaml` | Ambiente de desenvolvimento                                              |
+| `.github/workflows/pages.yml`        | Compilação e publicação automática no GitHub Pages a cada push em `main` |
+| `build/`                             | PDF e arquivos auxiliares gerados localmente                             |
 
 ## Solução de problemas
 
-No Windows, um visualizador de PDF pode bloquear `build/main.pdf` e impedir que o Docker o substitua. Feche o visualizador ou a aba de pré-visualização e execute o comando de compilação novamente.
+Se o PDF não puder ser substituído no Windows, feche o visualizador ou a aba de pré-visualização e compile novamente.
+
+## Licenças
+
+- **Ensaio, fontes em `latex/` e PDF:** [CC BY 4.0](latex/LICENSE). Ao reutilizar, dê crédito aos autores, indique alterações e inclua a licença.
+- **Scripts, configurações e automações:** [MIT](LICENSE).
+
+Materiais de terceiros permanecem sujeitos às respectivas licenças e direitos.

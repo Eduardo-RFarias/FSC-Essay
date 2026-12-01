@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: build
     command: ["sh", "/usr/local/bin/build.sh"]
     volumes:
       - ./build:/work/build
@@ -11,6 +12,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: format
     command: ["sh", "/usr/local/bin/format.sh"]
     volumes:
       - ./latex:/work/latex

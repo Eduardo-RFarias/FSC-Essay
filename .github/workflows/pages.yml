@@ -19,8 +19,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Construir imagem de compilação
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: build
+          load: true
+          tags: fsc-essay:ci
+          cache-from: type=gha,scope=fsc-essay-build
+          cache-to: type=gha,mode=max,scope=fsc-essay-build
+
       - name: Compilar PDF
-        run: docker compose run --build --rm build
+        run: |
+          mkdir -p build
+          docker run --rm \
+            --mount "type=bind,source=${{ github.workspace }}/build,target=/work/build" \
+            fsc-essay:ci sh /usr/local/bin/build.sh
 
       - name: Preparar publicação
         run: |

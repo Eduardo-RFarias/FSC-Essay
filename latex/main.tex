@@ -41,14 +41,16 @@
 \end{IEEEkeywords}
 
 \section{Introdução}
+\label{sec:introducao}
 
 Desde o fim do escalonamento de Dennard, o aumento de desempenho dos processadores deixou de vir principalmente da frequência de relógio e passou a depender de quanto trabalho útil o hardware realiza a cada ciclo \cite{henessy-patterson}. Três mecanismos determinam esse trabalho: o pipeline de execução, que sobrepõe as etapas de instruções consecutivas e a execução superescalar, que emite várias instruções por ciclo.
 
 O tema é importante porque essas escolhas definem o desempenho por núcleo e a eficiência energética. Os oito processadores estudados cobrem esse espectro, de CPUs de propósito geral a aceleradores massivamente paralelos, e por isso mostram soluções muito diferentes para o mesmo problema.
 
-O artigo está organizado da seguinte forma. A Seção II apresenta a fundamentação teórica sobre pipeline, execução superescalar e aritmética de ponto flutuante. A Seção III descreve esses mecanismos em cada um dos oito processadores. A Seção IV apresenta e discute um quadro comparativo. A Seção V traz as conclusões e as tendências futuras.
+O artigo está organizado da seguinte forma. A Seção~\ref{sec:fundamentacao} apresenta a fundamentação teórica sobre pipeline, execução superescalar e aritmética de ponto flutuante. A Seção~\ref{sec:processadores} descreve esses mecanismos em cada um dos oito processadores. A Seção~\ref{sec:analise} apresenta e discute um quadro comparativo. A Seção~\ref{sec:conclusao} traz as conclusões e as tendências futuras.
 
 \section{Fundamentação Teórica}
+\label{sec:fundamentacao}
 
 \subsection{Pipeline de Execução}
 
@@ -70,156 +72,63 @@ O padrão IEEE 754-2019 define formatos binários de 16, 32, 64 e 128 bits, form
 em que N é o número de núcleos, f a frequência, U o número de unidades FMA por núcleo, L o número de elementos por vetor e o fator 2 conta a multiplicação e a soma da FMA.
 \begin{table*}[!b]
 	\centering
-	\caption{Quadro comparativo: pipeline, FPU e superescalaridade}
+	\caption{Recomendação de uso na amostra de processadores}
 	\label{tab:comparativo_processadores}
-
-	\renewcommand{\arraystretch}{1.2}
+	\footnotesize
+	\renewcommand{\arraystretch}{1.25}
 	\setlength{\tabcolsep}{4pt}
-
-	\resizebox{\textwidth}{!}{%
-		\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
-			\hline
-
-			\textbf{Processador}                  &
-			\makecell{\textbf{Decodif. por}\\
-				\textbf{thread}\\
-				\textbf{(instr./ciclo)}}     &
-			\makecell{\textbf{Freq. máx.}\\
-				\textbf{(GHz)}}       &
-			\makecell{\textbf{Núcleos, SMs ou}\\
-				\textbf{CUs por die}}  &
-			\makecell{\textbf{Pico FP64}\\
-				\textbf{(TFLOPS)}}        &
-			\makecell{\textbf{Pico em baixa}\\
-				\textbf{precisão}\\
-				\textbf{(TFLOPS)}}    &
-			\makecell{\textbf{Matriz no núcleo}\\
-				\textbf{de CPU (ops}\\
-				\textbf{BF16/ciclo)}} &
-			\makecell{\textbf{Byte/FLOP}\\
-				\textbf{(FP64)}}        &
-			\textbf{ISA}                              \\
-
-			\hline
-
-			Intel Xeon 6 (6980P)                  &
-			6                                     &
-			3,9                                   &
-			44 (43 ativos)                        &
-			$\approx 8,2^{a}$                     &
-			$\approx 262^{a}$ (BF16)              &
-			\textbf{1024}                         &
-			$\approx 0,10^{a}$                    &
-			x86-64 (proprietária)                     \\
-
-			\hline
-
-			Apple M5                              &
-			\textbf{10}                           &
-			4,6                                   &
-			\makecell{10 CPU + 10\\GPU}           &
-			n/d                                   &
-			n/d                                   &
-			SME (n/d)                             &
-			n/d                                   &
-			Arm (licenciada)                          \\
-
-			\hline
-
-			IBM z17 (Telum II)                    &
-			\makecell{6 (2 grupos\\de 3)}         &
-			\textbf{5,5}                          &
-			8                                     &
-			n/d                                   &
-			24 TOPS (INT8)                        &
-			\makecell{--- (acelerador\\no chip)}  &
-			n/d                                   &
-			\makecell{z/Architecture\\(proprietária)} \\
-
-			\hline
-
-			Fujitsu A64FX                         &
-			4                                     &
-			2,2                                   &
-			48 + 4                                &
-			3,1                                   &
-			$\approx 12,3^{a}$ (FP16)             &
-			--- (apenas SIMD)                     &
-			\textbf{0,33}                         &
-			\makecell{Armv8.2-A + SVE\\(licenciada)}  \\
-
-			\hline
-
-			NVIDIA B200                           &
-			\makecell{1 por warp\\(SIMT)}         &
-			$\approx 2,0$                         &
-			74 SMs                                &
-			40                                    &
-			\textbf{9000 (FP4)}                   &
-			n/a (GPU)                             &
-			0,20                                  &
-			\makecell{PTX/SASS\\(proprietária)}       \\
-
-			\hline
-
-			AMD MI300X                            &
-			\makecell{1 por wavefront\\(SIMT)}    &
-			2,1                                   &
-			38 CUs por XCD                        &
-			\textbf{163,4}                        &
-			2615 (FP8)                            &
-			n/a (GPU)                             &
-			0,03                                  &
-			\makecell{CDNA 3\\(proprietária)}         \\
-
-			\hline
-
-			Tesla Dojo D1                         &
-			8 (2 threads)                         &
-			2,0                                   &
-			\textbf{354}                          &
-			--- (sem FP64)                        &
-			362 (BF16/CFP8)                       &
-			$512^{a}$                             &
-			---                                   &
-			\makecell{própria\\(proprietária)}        \\
-
-			\hline
-
-			Sophon SG2042                         &
-			3                                     &
-			2,0                                   &
-			64                                    &
-			n/d                                   &
-			n/d                                   &
-			---                                   &
-			n/d                                   &
-			RISC-V (aberta)                           \\
-
-			\hline
-		\end{tabular}%
-	}
-
-	\vspace{2pt}
-
-	\begin{minipage}{\textwidth}
-		\footnotesize
-		$^{a}$ Estimativas pela Eq.~(1):
-		Xeon 6980P com 128 núcleos a 2,0 GHz,
-		32 FLOP FP64 e 1024 ops BF16 por ciclo
-		\cite{wccftech,heise,intel}; e 12 canais MRDIMM-8000
-		(844,8 GB/s);
-		A64FX com FP16 = 4 $\times$ FP64
-		\cite{fujitsu-datasheet,fujitsu-manual};
-		Dojo com 1 TFLOPS BF16 por nó a 2 GHz.
-		Fontes dos demais valores: Seção III.
-		n/d: não divulgado;
-		---: não se aplica.
-	\end{minipage}
-
+	\begin{tabular}{|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.35\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
+		\hline
+		\centering\textbf{Caso de uso}                                                                                    &
+		\centering\textbf{Produto mais adequado}                                                                          &
+		\centering\textbf{Evidência arquitetural}                                                                         &
+		\centering\textbf{Limitação importante}\tabularnewline
+		\hline
+		Servidores gerais e IA na CPU                                                                                     &
+		\textbf{Intel Xeon 6}                                                                                             &
+		Núcleos superescalares, AVX-512 e AMX para BF16, FP16 e INT8 \cite{alcorn1,intel}.                                &
+		Menor vazão paralela que GPUs especializadas.                                                                       \\
+		\hline
+		Computação pessoal e IA local                                                                                     &
+		\textbf{Apple M5}                                                                                                 &
+		CPU, GPU, Neural Engine e SME integrados no mesmo SoC \cite{apple,lemire}.                                        &
+		Dados públicos de pico FP e da SME são limitados.                                                                   \\
+		\hline
+		Transações corporativas e cálculo decimal                                                                         &
+		\textbf{IBM z17}                                                                                                  &
+		Suporte a ponto flutuante decimal, vetores de 128 bits e acelerador de IA integrado \cite{ibm-z17,ibm-z17-guide}. &
+		Não é uma plataforma voltada a HPC em GPU.                                                                          \\
+		\hline
+		HPC em CPU limitado por memória                                                                                   &
+		\textbf{Fujitsu A64FX}                                                                                            &
+		SVE de 512 bits e HBM2 com 1024 GB/s para alimentar operações vetoriais \cite{fujitsu-datasheet,fujitsu-manual}.  &
+		Ecossistema mais específico que x86 e CUDA.                                                                         \\
+		\hline
+		IA em precisão muito baixa                                                                                        &
+		\textbf{NVIDIA B200}                                                                                              &
+		Tensor Cores para FP4, FP8, BF16, FP16 e TF32 no modelo SIMT \cite{nvidia}.                                       &
+		Requer software e modelos compatíveis com CUDA e baixa precisão.                                                    \\
+		\hline
+		HPC e IA com prioridade para FP64 em GPU                                                                          &
+		\textbf{AMD MI300X}                                                                                               &
+		Arquitetura CDNA 3 com unidades vetoriais e matriciais, incluindo FP64 \cite{amd}.                                &
+		Requer software compatível com ROCm/HIP.                                                                            \\
+		\hline
+		Treinamento distribuído dedicado                                                                                  &
+		\textbf{Tesla Dojo D1}                                                                                            &
+		Nós com SRAM local, malha 2D e SIMD/matrizes para BFP16 e CFP8 \cite{tesla-dojo}.                                 &
+		Plataforma proprietária e pouco acessível fora da Tesla.                                                            \\
+		\hline
+		Pesquisa e prototipagem com ISA aberta                                                                            &
+		\textbf{Sophon SG2042}                                                                                            &
+		RISC-V aberta, RVV de 128 bits e núcleo C920 fora de ordem \cite{riscv-open,brown2024sg2042}.                     &
+		Ecossistema menos maduro que x86, Arm e CUDA.                                                                       \\
+		\hline
+	\end{tabular}
 \end{table*}
 
 \section{Pipeline, FPU e Superescalaridade em Processadores Modernos}
+\label{sec:processadores}
 
 \subsection{Intel Xeon 6}
 
@@ -249,23 +158,25 @@ O AMD Instinct MI300 organiza o processamento gráfico em Accelerator Complex Di
 
 \subsection{Tesla Dojo (chip D1)}
 
-O Tesla Dojo D1 é um \emph{die} de 7 nm para treinamento de \emph{machine learning}, composto por 354 nós de processamento Dojo e 440 MB de SRAM. Cada nó é uma CPU de alta vazão com memória local e interface de rede próprias. Seu pipeline busca até oito instruções em uma janela de 32 B e decodifica oito instruções por ciclo para até duas threads. A largura diminui para um escalonador escalar de quatro vias, com duas ALUs inteiras e duas unidades de endereço, e para um escalonador vetorial de duas vias. Ambos os escalonadores possuem SMT de quatro vias; assim, threads de computação e de comunicação podem compartilhar o nó \cite{tesla-dojo}.
-
-A Tesla caracteriza o nó como superescalar e \emph{multithreaded}, mas não divulga a política de emissão, estruturas de execução fora de ordem nem uma FPU escalar separada. A capacidade numérica documentada está no caminho vetorial: uma unidade SIMD de 64 B e unidades de multiplicação de matrizes $8 \times 8 \times 4$, com execução mascarada. Os formatos incluem FP32, FP16, BFP16, CFP8 e CFP16, priorizando faixa e densidade adequadas ao treinamento. No nível do \emph{die}, o D1 alcança 362 TFLOPS em BFP16/CFP8 e 22 TFLOPS em FP32 a 2 GHz \cite{tesla-dojo}.
+O Tesla Dojo D1 é um \emph{die} para treinamento de \emph{machine learning} formado por 354 nós Dojo. Cada nó é uma CPU superescalar e \emph{multithreaded}, com \emph{fetch} de até oito instruções, \emph{decode} de oito instruções por ciclo, \emph{scheduler} escalar de quatro instruções por ciclo e \emph{scheduler} vetorial de duas instruções por ciclo; ambos suportam SMT de quatro vias \cite{tesla-dojo}. A capacidade de ponto flutuante está no \emph{datapath} vetorial, com SIMD de 64 B, unidades matriciais $8 \times 8 \times 4$, execução mascarada e formatos FP32, FP16, BFP16, CFP8 e CFP16. A Tesla não detalha uma FPU escalar ou a política de \emph{issue}; no nível do \emph{die}, divulga 362 TFLOPS em BFP16/CFP8 e 22 TFLOPS em FP32 a 2 GHz \cite{tesla-dojo}.
 
 \subsection{Sophgo Sophon SG2042 (RISC-V)}
 
-O Sophon SG2042 integra 64 núcleos RISC-V XuanTie C920 a 2,0 GHz, organizados em 16 \emph{clusters} de quatro núcleos. O C920 possui pipeline de 12 estágios, execução fora de ordem e organização superescalar. Por núcleo, a busca processa até oito instruções, há três decodificadores, renomeação e despacho de quatro vias, emissão e execução de até oito vias e duas unidades de \emph{load/store}; a aposentadoria em ordem conclui até três instruções por ciclo. Predição de desvios, \emph{prefetch} e renomeação de registradores físicos auxiliam a manter as unidades de execução alimentadas \cite{brown2024sg2042,thead-c920}.
-
-Cada núcleo contém uma FPU que suporta FP16, FP32 e FP64, incluindo instruções FMA. As latências documentadas para FMA são cinco ciclos em FP32 e quatro ciclos em FP16. O SG2042 também implementa a extensão vetorial RISC-V RVV v0.7.1 com vetores de 128 bits, capazes de operar sobre elementos FP16 e FP32; essa combinação oferece vetorização dentro de cada núcleo, em contraste com o paralelismo SIMT das GPUs. A documentação do chip anuncia 256 Gops/s para ponto flutuante FP16, mas não define a contagem de operações de FMA, portanto o valor não é convertido diretamente para FLOPS \cite{sophgo-sg2042-docs,thead-c920}.
+O Sophon SG2042 integra 64 núcleos RISC-V XuanTie C920 a 2,0 GHz. O C920 possui \emph{pipeline} superescalar de 12 estágios e execução fora de ordem, com \emph{fetch} de até oito instruções, três decodificadores, renomeação e \emph{dispatch} de até quatro instruções por ciclo, \emph{issue} e execução de até oito instruções por ciclo e duas unidades de \emph{load/store}; o \emph{retirement} em ordem conclui até três instruções por ciclo \cite{brown2024sg2042,thead-c920}. Cada núcleo possui FPU com FP16, FP32, FP64 e FMA, cuja latência é de cinco ciclos em FP32 e quatro em FP16. A extensão RVV v0.7.1 fornece vetores de 128 bits para FP16 e FP32, explorando paralelismo vetorial dentro do núcleo \cite{sophgo-sg2042-docs,thead-c920}.
 
 \section{Análise Comparativa}
+\label{sec:analise}
 
-A Tabela I resume oito critérios ligados ao tema. Os valores em negrito indicam o melhor de cada coluna, e cada processador lidera em pelo menos uma delas. Valores com n/d indica dado não divulgado pelo fabricante. Valores marcados com $^a$ foram estimados pela Eq. \ref{Eq1}.
+A Tabela~\ref{tab:comparativo_processadores} organiza a comparação por caso de uso, pois frequência, número de unidades e pico de FLOPS não possuem a mesma interpretação entre CPUs, GPUs e aceleradores dedicados. Cada recomendação é condicionada às características arquiteturais documentadas e à amostra estudada; ela não representa um resultado de \emph{benchmark} nem uma superioridade universal.
+
+Entre as CPUs, Xeon 6 e M5 são adequados quando se busca integração entre execução de propósito geral e aceleração local. O z17 se diferencia pelo suporte a aritmética decimal, relevante para aplicações transacionais, enquanto o A64FX combina vetores SVE com HBM2 para aplicações científicas limitadas por largura de banda. O SG2042 prioriza abertura e extensibilidade: a ISA RISC-V é um padrão modular e livre de \emph{royalties}, o que favorece pesquisa e prototipagem, mas não implica maior desempenho por si só \cite{riscv-open}.
+
+B200, MI300X e D1 priorizam vazão paralela em vez de baixa latência para uma única thread. A B200 é indicada quando formatos de baixa precisão e Tensor Cores são determinantes; a MI300X quando FP64 em GPU é importante; e o D1 quando a aplicação pode explorar nós de computação, SRAM local e comunicação em malha projetados conjuntamente. A coluna de limitações ressalta que a escolha final também depende do ecossistema de software, da portabilidade do código e da precisão numérica exigida.
 
 
 
 \section{Conclusão e Tendências Futuras}
+\label{sec:conclusao}
 
 Os oito processadores mostram que não existe um pipeline ideal, e sim escolhas ajustadas a cada aplicação. CPUs de propósito geral, como Xeon 6, M5, z17 e SG2042, ainda investem em núcleos superescalares largos e fora de ordem para reduzir a latência de uma thread. Aceleradores como B200, MI300 e Dojo trocam ILP por paralelismo de threads e por unidades matriciais. O A64FX e o SG2042 mostram que extensões vetoriais escaláveis (SVE e RVV) são uma alternativa intermediária.
 

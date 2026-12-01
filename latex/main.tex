@@ -29,21 +29,21 @@
 \maketitle
 
 \begin{abstract}
-	Este artigo analisa como oito processadores contemporâneos, Intel Xeon 6, Apple M5, IBM z17, NVIDIA B200, AMD Instinct MI300, Tesla Dojo D1, Sophgo Sophon SG2042 e Fujitsu A64FX organizam o pipeline de execução, a unidade de ponto flutuante e a emissão superescalar de instruções.
+	Este artigo examina o pipeline de execução, as unidades de ponto flutuante e a execução superescalar em oito plataformas, abrangendo CPUs e aceleradores. Com base em documentação técnica e medições independentes, compara suas formas de paralelismo e relaciona características arquiteturais a casos de uso, sem estabelecer uma classificação de desempenho.
 \end{abstract}
 
 \begin{IEEEkeywords}
-	pipeline, execução superescalar, unidade de ponto flutuante
+	pipeline, execução superescalar, unidade de ponto flutuante, paralelismo, SIMD, SIMT, Intel Xeon 6, Apple M5, IBM z17, NVIDIA B200, AMD Instinct MI300, Tesla Dojo D1, Sophgo Sophon SG2042, Fujitsu A64FX
 \end{IEEEkeywords}
 
 \section{Introdução}
 \label{sec:introducao}
 
-Desde o fim do escalonamento de Dennard, o aumento de desempenho dos processadores deixou de vir principalmente da frequência de relógio e passou a depender de quanto trabalho útil o hardware realiza a cada ciclo \cite{henessy-patterson}. Três mecanismos determinam esse trabalho: o pipeline de execução, que sobrepõe as etapas de instruções consecutivas e a execução superescalar, que emite várias instruções por ciclo.
+Desde o fim do escalonamento de Dennard, os ganhos de desempenho passaram a depender menos do aumento da frequência e mais do paralelismo e da especialização do hardware \cite{henessy-patterson}. Entre os mecanismos empregados estão o pipeline, que sobrepõe etapas de instruções distintas; a execução superescalar, que permite emitir múltiplas instruções por ciclo; e as unidades de ponto flutuante, que executam operações numéricas. Múltiplos núcleos, threads e unidades vetoriais e matriciais ampliam o paralelismo.
 
-O tema é importante porque essas escolhas definem o desempenho por núcleo e a eficiência energética. Os oito processadores estudados cobrem esse espectro, de CPUs de propósito geral a aceleradores massivamente paralelos, e por isso mostram soluções muito diferentes para o mesmo problema.
+Essas escolhas influenciam o desempenho e a eficiência energética, tornando sua compreensão importante para selecionar plataformas adequadas a cada aplicação. Este artigo examina como oito plataformas, de CPUs de propósito geral a aceleradores, combinam esses mecanismos. A análise reúne documentação técnica e medições independentes para relacionar características arquiteturais a casos de uso, sem realizar benchmarks próprios ou estabelecer uma classificação de desempenho.
 
-O artigo está organizado da seguinte forma. A Seção~\ref{sec:fundamentacao} apresenta a fundamentação teórica sobre pipeline, execução superescalar e aritmética de ponto flutuante. A Seção~\ref{sec:processadores} descreve esses mecanismos em cada um dos oito processadores. A Seção~\ref{sec:analise} apresenta e discute um quadro comparativo. A Seção~\ref{sec:conclusao} traz as conclusões e as tendências futuras.
+A Seção~\ref{sec:fundamentacao} apresenta os fundamentos de pipeline, execução superescalar e ponto flutuante. A Seção~\ref{sec:processadores} descreve esses mecanismos nas oito plataformas. A Seção~\ref{sec:analise} discute o quadro comparativo por caso de uso. Por fim, a Seção~\ref{sec:conclusao} apresenta as conclusões e tendências futuras.
 
 \section{Fundamentação Teórica}
 \label{sec:fundamentacao}

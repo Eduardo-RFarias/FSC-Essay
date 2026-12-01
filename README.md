@@ -52,6 +52,12 @@ O projeto usa a estrutura padrão do BibTeX com o estilo IEEEtran:
 - `latex/references.bib` é a única fonte das entradas bibliográficas;
 - durante a compilação, o BibTeX gera `build/main.bbl`. Não edite esse arquivo gerado.
 
+## Licenças
+
+O artigo, seus arquivos-fonte em `latex/` e o PDF gerado estão licenciados sob a [Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)](latex/LICENSE). Ao reutilizá-los, atribua a autoria a Arthur Leite, Eduardo Farias, Leonardo Machado e Renato de Paiva, indique alterações e inclua uma referência à licença.
+
+Os scripts, arquivos de configuração e automações do projeto são disponibilizados sob a [Licença MIT](LICENSE). Materiais de terceiros citados ou referenciados permanecem sujeitos às respectivas licenças e direitos.
+
 ## Solução de problemas
 
 No Windows, um visualizador de PDF pode bloquear `build/main.pdf` e impedir que o Docker o substitua. Feche o visualizador ou a aba de pré-visualização e execute o comando de compilação novamente.

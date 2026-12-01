@@ -50,22 +50,15 @@ A Seção~\ref{sec:fundamentacao} apresenta os fundamentos de pipeline, execuç�
 
 \subsection{Pipeline de Execução}
 
-O pipelining divide a execução de uma instrução em estágios, por exemplo busca (IF), decodificação (ID), execução (EX), acesso à memória (MEM) e escrita do resultado (WB), e permite que instruções diferentes ocupem estágios diferentes ao mesmo tempo \cite{henessy-patterson}. Pipelines mais profundos reduzem T$_{clk}$ , mas aumentam o custo dos conflitos (hazards): estruturais. Encaminhamento de resultados (forwarding), previsão de desvios e execução especulativa reduzem essas penalidades.
+O pipeline divide o processamento de instruções em etapas, como busca (IF), decodificação (ID), execução (EX), acesso à memória (MEM) e escrita de resultados (WB), sobrepondo o processamento de instruções distintas. Isso aumenta a vazão, sem necessariamente reduzir a latência de cada instrução. Mais estágios podem permitir frequências maiores, mas ampliam a penalidade de uma previsão de desvio incorreta. Dependências de dados e disputas por recursos também podem causar esperas, mitigadas por encaminhamento de resultados e técnicas de escalonamento \cite{henessy-patterson}.
 
-\subsection{Superescalar}
+\subsection{Execução Superescalar}
 
-Um processador superescalar busca, decodifica e emite mais de uma instrução por ciclo e pode atingir IPC (instruções por ciclo) maior que 1 \cite{smith-sohi}. Para isso, replica unidades funcionais e precisa encontrar instruções independentes. Há alternativas: no VLIW o compilador agrupa as operações; no SMT várias threads compartilham o mesmo núcleo; e as GPUs adotam o modelo SIMT, que emite em ordem uma instrução para um grupo de 32 ou 64 threads (warp ou wavefront) e esconde latências alternando entre milhares de threads, em vez de reordenar instruções \cite{henessy-patterson}.
+A execução superescalar permite emitir múltiplas instruções por ciclo para diferentes unidades funcionais e pode atingir IPC (instruções concluídas por ciclo) maior que 1, desde que haja instruções independentes. Na execução fora de ordem, instruções prontas podem avançar enquanto outras aguardam dados \cite{smith-sohi}. O multithreading simultâneo (SMT) compartilha os recursos do núcleo entre threads e pode coexistir com esses mecanismos. Nas GPUs, o modelo SIMT (single instruction, multiple threads) executa instruções sobre grupos de threads e alterna grupos prontos para ocultar latências \cite{henessy-patterson}.
 
 \subsection{Unidade de Ponto Flutuante}
 
-O padrão IEEE 754-2019 define formatos binários de 16, 32, 64 e 128 bits, formatos decimais, modos de arredondamento e a operação fused multiply-add (FMA), que calcula a×b+c com um único arredondamento \cite{ieee}.  O desempenho de pico de um chip é dado por:
-
-\begin{equation}
-	\label{Eq1}
-	P = N \times f \times U \times L \times 2
-\end{equation}
-
-em que N é o número de núcleos, f a frequência, U o número de unidades FMA por núcleo, L o número de elementos por vetor e o fator 2 conta a multiplicação e a soma da FMA.
+O ponto flutuante representa números por significando e expoente, com precisão finita. A unidade de ponto flutuante (FPU, floating-point unit) executa operações como soma, multiplicação e divisão. O padrão IEEE 754 define formatos de 32 e 64 bits, como FP32 e FP64, e regras de arredondamento; a operação FMA (fused multiply-add) calcula $a \times b + c$ com um único arredondamento \cite{ieee}. Unidades vetoriais SIMD (single instruction, multiple data) aplicam uma instrução a vários elementos, enquanto unidades matriciais especializadas aceleram produtos de matrizes. Formatos de menor precisão podem aumentar a vazão e reduzir o tráfego de dados, mas exigem avaliar o impacto numérico \cite{henessy-patterson}.
 
 \section{Pipeline, FPU e Superescalaridade em Processadores Modernos}
 \label{sec:processadores}

@@ -6,21 +6,22 @@
 \usepackage{xurl}
 \usepackage{microtype}
 \usepackage{array}
+\usepackage{stfloats}
 \usepackage[hidelinks]{hyperref}
 
 \title{Pipeline de Execução, Unidade de Ponto Flutuante e Execução Superescalar em Processadores Modernos}
 
 \author{
-    \IEEEauthorblockN{Arthur Leite}
+    \IEEEauthorblockN{Arthur Wesley Leite}
     \IEEEauthorblockA{Universidade de Brasília}
     \and
-    \IEEEauthorblockN{Eduardo Farias}
+    \IEEEauthorblockN{Eduardo Rodrigues de Farias}
     \IEEEauthorblockA{Universidade de Brasília}
     \and
-    \IEEEauthorblockN{Leonardo Machado}
+    \IEEEauthorblockN{Leonardo Gonçalves Machado}
     \IEEEauthorblockA{Universidade de Brasília}
     \and
-    \IEEEauthorblockN{Renato de Paiva}
+    \IEEEauthorblockN{Renato Rodrigues de Paiva}
     \IEEEauthorblockA{Universidade de Brasília}
 }
 
@@ -28,37 +29,79 @@
 
 \maketitle
 
-\begin{abstract}
-	Este artigo examina o pipeline de execução, as unidades de ponto flutuante e a execução superescalar em oito plataformas, abrangendo CPUs e aceleradores. Com base em documentação técnica e medições independentes, compara suas formas de paralelismo e relaciona características arquiteturais a casos de uso, sem estabelecer uma classificação de desempenho.
-\end{abstract}
-
-\begin{IEEEkeywords}
-	pipeline, execução superescalar, unidade de ponto flutuante, paralelismo, SIMD, SIMT, Intel Xeon 6, Apple M5, IBM z17, NVIDIA B200, AMD Instinct MI300, Tesla Dojo D1, Sophgo Sophon SG2042, Fujitsu A64FX
-\end{IEEEkeywords}
-
 \section{Introdução}
-\label{sec:introducao}
 
-Desde o fim do escalonamento de Dennard, os ganhos de desempenho passaram a depender menos do aumento da frequência e mais do paralelismo e da especialização do hardware \cite{henessy-patterson}. Entre os mecanismos empregados estão o pipeline, que sobrepõe etapas de instruções distintas; a execução superescalar, que permite emitir múltiplas instruções por ciclo; e as unidades de ponto flutuante, que executam operações numéricas. Múltiplos núcleos, threads e unidades vetoriais e matriciais ampliam o paralelismo.
+O aumento de desempenho dos processadores deixou de vir principalmente da frequência de relógio e passou a depender de quanto trabalho útil o hardware realiza a cada ciclo \cite{henessy-patterson}. Três mecanismos determinam esse trabalho: o pipeline de execução, que sobrepõe as etapas de instruções consecutivas e a execução superescalar, que emite várias instruções por ciclo.
 
-Essas escolhas influenciam o desempenho e a eficiência energética, tornando sua compreensão importante para selecionar plataformas adequadas a cada aplicação. Este artigo examina como oito plataformas, de CPUs de propósito geral a aceleradores, combinam esses mecanismos. A análise reúne documentação técnica e medições independentes para relacionar características arquiteturais a casos de uso, sem realizar benchmarks próprios ou estabelecer uma classificação de desempenho.
+O tema é importante porque essas escolhas definem o desempenho por núcleo e a eficiência energética. Os oito processadores estudados cobrem esse espectro, de CPUs de propósito geral a aceleradores massivamente paralelos, e por isso mostram soluções muito diferentes para o mesmo problema.
 
-A Seção~\ref{sec:fundamentacao} apresenta os fundamentos de pipeline, execução superescalar e ponto flutuante. A Seção~\ref{sec:processadores} descreve esses mecanismos nas oito plataformas. A Seção~\ref{sec:analise} discute o quadro comparativo por caso de uso. Por fim, a Seção~\ref{sec:conclusao} apresenta as conclusões e tendências futuras.
+O artigo está organizado da seguinte forma. A Seção~\ref{sec:fundamentacao} apresenta a fundamentação teórica sobre pipeline, execução superescalar e aritmética de ponto flutuante. A Seção~\ref{sec:processadores} descreve esses mecanismos em cada um dos oito processadores. A Seção~\ref{sec:analise} apresenta e discute um quadro comparativo. A Seção~\ref{sec:conclusao} traz as conclusões e as tendências futuras.
 
 \section{Fundamentação Teórica}
 \label{sec:fundamentacao}
 
-\subsection{Pipeline de Execução}
+O pipelining divide a execução de uma instrução em estágios, por exemplo busca (IF), decodificação (ID), execução (EX), acesso à memória (MEM) e escrita do resultado (WB), e permite que instruções diferentes ocupem estágios diferentes ao mesmo tempo \cite{henessy-patterson}. Pipelines mais profundos aumentam a frequência de clock, mas aumentam o custo dos conflitos (hazards). Encaminhamento de resultados (forwarding), previsão de desvios e execução especulativa reduzem essas penalidades.
 
-O pipeline divide o processamento de instruções em etapas, como busca (IF), decodificação (ID), execução (EX), acesso à memória (MEM) e escrita de resultados (WB), sobrepondo o processamento de instruções distintas. Isso aumenta a vazão, sem necessariamente reduzir a latência de cada instrução. Mais estágios podem permitir frequências maiores, mas ampliam a penalidade de uma previsão de desvio incorreta. Dependências de dados e disputas por recursos também podem causar esperas, mitigadas por encaminhamento de resultados e técnicas de escalonamento \cite{henessy-patterson}.
+Um processador superescalar busca, decodifica e emite mais de uma instrução por ciclo e pode atingir IPC (instruções por ciclo) maior que 1 \cite{smith-sohi}. Para isso, replica unidades funcionais e precisa encontrar instruções independentes. Estratégias de superescalar incluem SMT e SIMT. No SMT, várias threads compartilham o mesmo núcleo, e no modelo SIMT, emite-se em ordem uma instrução para um grupo de threads \cite{henessy-patterson}.
 
-\subsection{Execução Superescalar}
+O ponto flutuante representa números por significando e expoente, com precisão finita. A unidade de ponto flutuante (FPU, floating-point unit) executa operações como soma, multiplicação e divisão. O padrão IEEE 754-2019 define formatos binários de 16, 32, 64 e 128 bits, formatos decimais, modos de arredondamento e a operação fused multiply-add (FMA), que calcula $a \times b + c$ com um único arredondamento \cite{ieee}. Formatos de menor precisão podem aumentar a vazão e reduzir o tráfego de dados, mas exigem avaliar o impacto numérico \cite{henessy-patterson}.
 
-A execução superescalar permite emitir múltiplas instruções por ciclo para diferentes unidades funcionais e pode atingir IPC (instruções concluídas por ciclo) maior que 1, desde que haja instruções independentes. Na execução fora de ordem, instruções prontas podem avançar enquanto outras aguardam dados \cite{smith-sohi}. O multithreading simultâneo (SMT) compartilha os recursos do núcleo entre threads e pode coexistir com esses mecanismos. Nas GPUs, o modelo SIMT (single instruction, multiple threads) executa instruções sobre grupos de threads e alterna grupos prontos para ocultar latências \cite{henessy-patterson}.
-
-\subsection{Unidade de Ponto Flutuante}
-
-O ponto flutuante representa números por significando e expoente, com precisão finita. A unidade de ponto flutuante (FPU, floating-point unit) executa operações como soma, multiplicação e divisão. O padrão IEEE 754 define formatos de 32 e 64 bits, como FP32 e FP64, e regras de arredondamento; a operação FMA (fused multiply-add) calcula $a \times b + c$ com um único arredondamento \cite{ieee}. Unidades vetoriais SIMD (single instruction, multiple data) aplicam uma instrução a vários elementos, enquanto unidades matriciais especializadas aceleram produtos de matrizes. Formatos de menor precisão podem aumentar a vazão e reduzir o tráfego de dados, mas exigem avaliar o impacto numérico \cite{henessy-patterson}.
+\begin{table*}[!b]
+	\centering
+	\caption{Recomendação de uso na amostra de processadores}
+	\label{tab:comparativo_processadores}
+	\footnotesize
+	\renewcommand{\arraystretch}{1.25}
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.35\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
+		\hline
+		\centering\textbf{Caso de uso}                                                                                    & 
+		\centering\textbf{Produto mais adequado}                                                                          & 
+		\centering\textbf{Evidência arquitetural}                                                                         & 
+		\centering\textbf{Limitação importante}\tabularnewline
+		\hline
+		Servidores gerais e IA na CPU                                                                                     & 
+		\textbf{Intel Xeon 6}                                                                                             & 
+		Núcleos superescalares, AVX-512 e AMX para BF16, FP16 e INT8 \cite{alcorn1,intel}.                                & 
+		Menor vazão paralela que GPUs especializadas.                                                                         \\
+		\hline
+		Computação pessoal e IA local                                                                                     & 
+		\textbf{Apple M5}                                                                                                 & 
+		CPU, GPU, Neural Engine e SME integrados no mesmo SoC \cite{apple,lemire}.                                        & 
+		Restrito ao ecossistema de hardware da Apple.                                                                         \\
+		\hline
+		Transações corporativas e cálculo decimal                                                                         & 
+		\textbf{IBM z17}                                                                                                  & 
+		Suporte a ponto flutuante decimal, vetores de 128 bits e acelerador de IA integrado \cite{ibm-z17,ibm-z17-guide}. & 
+		Benefício da aritmética decimal depende de suporte do compilador e da aplicação.                                      \\
+		\hline
+		HPC em CPU limitado por memória                                                                                   & 
+		\textbf{Fujitsu A64FX}                                                                                            & 
+		SVE de 512 bits e HBM2 com 1024 GB/s para alimentar operações vetoriais \cite{fujitsu-datasheet,fujitsu-manual}.  & 
+		Ecossistema mais específico que x86 e CUDA.                                                                           \\
+		\hline
+		IA em precisão muito baixa                                                                                        & 
+		\textbf{NVIDIA B200}                                                                                              & 
+		Tensor Cores para FP4, FP8, BF16, FP16 e TF32 no modelo SIMT \cite{nvidia2} com desempenho superior.              & 
+		Requer software e modelos compatíveis com CUDA e baixa precisão.                                                      \\
+		\hline
+		HPC com prioridade para FP64 em GPU                                                                               & 
+		\textbf{AMD MI300X}                                                                                               & 
+		Mais unidades FP64, com maior throughput de operações de ponto flutuante convencionais \cite{amd}.                & 
+		Requer software compatível com ROCm/HIP.                                                                              \\
+		\hline
+		Sistemas de treinamento de IA com alta integração física                                                          & 
+		\textbf{Tesla Dojo D1}                                                                                            & 
+		Módulos de 25 chips D1 em malha 2D, com interconexão, alimentação e refrigeração integradas \cite{tesla-dojo}.    & 
+		Plataforma proprietária e pouco acessível fora da Tesla.                                                              \\
+		\hline
+		Pesquisa e prototipagem com ISA aberta                                                                            & 
+		\textbf{Sophon SG2042}                                                                                            & 
+		ISA RISC-V aberta, livre de royalties \cite{riscv-open}.                                                          & 
+		Ecossistema menos maduro que x86, Arm e CUDA.                                                                         \\
+		\hline
+	\end{tabular}
+\end{table*}
 
 \section{Pipeline, FPU e Superescalaridade em Processadores Modernos}
 \label{sec:processadores}
@@ -83,9 +126,9 @@ Desenvolvido para computação de alto desempenho (HPC), o processador é utiliz
 
 O NVIDIA B200 utiliza a arquitetura Blackwell, organizada em \emph{Streaming Multiprocessors} (SMs), que executam \emph{warps} de 32 threads no modelo SIMT Cada SM possui quatro escalonadores; cada um emite uma instrução de um warp pronto por oportunidade de emissão. A alternância entre warps oculta latências e mantém os pipelines ocupados. Cada SM dispõe de 128 núcleos FP32 e quatro Tensor Cores de quinta geração, que aceleram operações matriciais com FP16, BF16, TF32 e FP8. A memória compartilhada  divide 256~KB com o cache L1. Registradores e memória compartilhada limitam os warps residentes e a ocultação de latências \cite{nvidia}.
 
-\subsection{AMD Instinct MI300}
+\subsection{AMD Instinct MI300X}
 
-O AMD Instinct MI300 organiza o processamento gráfico em Accelerator Complex Dies (XCDs). Cada XCD possui 40 Compute Units (CUs). Cada CU constitui um núcleo com busca e escalonamento de instruções, unidades escalares, vetoriais e matriciais e unidades de load/storage \cite{amd}.  Em relação às unidades de ponto flutuante, o MI300 é capaz de realizar operações de ponto flutuante de baixa precisão com FP8, FP16 e BF16, além das operações convencionais de 32 bits \cite{amd}.
+O AMD Instinct MI300X organiza o processamento gráfico em Accelerator Complex Dies (XCDs). Cada XCD possui 40 Compute Units (CUs). Cada CU constitui um núcleo com busca e escalonamento de instruções, unidades escalares, vetoriais e matriciais e unidades de load/storage \cite{amd}.  Em relação às unidades de ponto flutuante, o MI300X é capaz de realizar operações de ponto flutuante de baixa precisão com FP8, FP16 e BF16, além das operações convencionais de 32 bits \cite{amd}.
 
 \subsection{Tesla Dojo (chip D1)}
 
@@ -98,75 +141,20 @@ O Sophon SG2042 integra 64 núcleos RISC-V XuanTie C920 com frequência de até 
 \section{Análise Comparativa}
 \label{sec:analise}
 
-\begin{table*}
-	\centering
-	\caption{Recomendação de uso na amostra de processadores}
-	\label{tab:comparativo_processadores}
-	\footnotesize
-	\renewcommand{\arraystretch}{1.25}
-	\setlength{\tabcolsep}{4pt}
-	\begin{tabular}{|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.35\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
-		\hline
-		\centering\textbf{Caso de uso}                                                                                    &
-		\centering\textbf{Produto mais adequado}                                                                          &
-		\centering\textbf{Evidência arquitetural}                                                                         &
-		\centering\textbf{Limitação importante}\tabularnewline
-		\hline
-		Servidores gerais e IA na CPU                                                                                     &
-		\textbf{Intel Xeon 6}                                                                                             &
-		Núcleos superescalares, AVX-512 e AMX para BF16, FP16 e INT8 \cite{alcorn1,intel}.                                &
-		Menor vazão paralela que GPUs especializadas.                                                                       \\
-		\hline
-		Computação pessoal e IA local                                                                                     &
-		\textbf{Apple M5}                                                                                                 &
-		CPU, GPU, Neural Engine e SME integrados no mesmo SoC \cite{apple,lemire}.                                        &
-		Dados públicos de pico FP e da SME são limitados.                                                                   \\
-		\hline
-		Transações corporativas e cálculo decimal                                                                         &
-		\textbf{IBM z17}                                                                                                  &
-		Suporte a ponto flutuante decimal, vetores de 128 bits e acelerador de IA integrado \cite{ibm-z17,ibm-z17-guide}. &
-		Não é uma plataforma voltada a HPC em GPU.                                                                          \\
-		\hline
-		HPC em CPU limitado por memória                                                                                   &
-		\textbf{Fujitsu A64FX}                                                                                            &
-		SVE de 512 bits e HBM2 com 1024 GB/s para alimentar operações vetoriais \cite{fujitsu-datasheet,fujitsu-manual}.  &
-		Ecossistema mais específico que x86 e CUDA.                                                                         \\
-		\hline
-		IA em precisão muito baixa                                                                                        &
-		\textbf{NVIDIA B200}                                                                                              &
-		Tensor Cores para FP4, FP8, BF16, FP16 e TF32 no modelo SIMT \cite{nvidia}.                                       &
-		Requer software e modelos compatíveis com CUDA e baixa precisão.                                                    \\
-		\hline
-		HPC e IA com prioridade para FP64 em GPU                                                                          &
-		\textbf{AMD MI300X}                                                                                               &
-		Arquitetura CDNA 3 com unidades vetoriais e matriciais, incluindo FP64 \cite{amd}.                                &
-		Requer software compatível com ROCm/HIP.                                                                            \\
-		\hline
-		Treinamento distribuído dedicado                                                                                  &
-		\textbf{Tesla Dojo D1}                                                                                            &
-		Nós com SRAM local, malha 2D e SIMD/matrizes para BFP16 e CFP8 \cite{tesla-dojo}.                                 &
-		Plataforma proprietária e pouco acessível fora da Tesla.                                                            \\
-		\hline
-		Pesquisa e prototipagem com ISA aberta                                                                            &
-		\textbf{Sophon SG2042}                                                                                            &
-		RISC-V aberta, RVV de 128 bits e núcleo C920 fora de ordem \cite{riscv-open,brown2024sg2042}.                     &
-		Ecossistema menos maduro que x86, Arm e CUDA.                                                                       \\
-		\hline
-	\end{tabular}
-\end{table*}
-
 A Tabela~\ref{tab:comparativo_processadores} organiza a comparação por caso de uso, pois frequência, número de unidades e pico de FLOPS não possuem a mesma interpretação entre CPUs, GPUs e aceleradores dedicados. Cada recomendação é condicionada às características arquiteturais documentadas e à amostra estudada; ela não representa um resultado de \emph{benchmark} nem uma superioridade universal.
 
-Entre as CPUs, Xeon 6 e M5 são adequados quando se busca integração entre execução de propósito geral e aceleração local. O z17 se diferencia pelo suporte a aritmética decimal, relevante para aplicações transacionais, enquanto o A64FX combina vetores SVE com HBM2 para aplicações científicas limitadas por largura de banda. O SG2042 prioriza abertura e extensibilidade: a ISA RISC-V é um padrão modular e livre de \emph{royalties}, o que favorece pesquisa e prototipagem, mas não implica maior desempenho por si só \cite{riscv-open}.
+Entre as CPUs, Xeon 6 e M5 são adequados quando se busca integração entre execução de propósito geral e aceleração local. O z17 se diferencia pelo suporte a aritmética decimal, relevante para aplicações transacionais, enquanto o A64FX combina vetores SVE com HBM2 para aplicações científicas limitadas por largura de banda. O Sophon SG2042 se destaca para pesquisa e prototipagem por adotar a ISA RISC-V, aberta e livre de \emph{royalties} \cite{riscv-open}. Essa abertura se refere à arquitetura de instruções, cujas implementações podem ser abertas ou proprietárias \cite{riscv-open}, e não implica maior desempenho. Sua adoção também depende da disponibilidade de ferramentas e bibliotecas, em um ecossistema menos maduro que x86, Arm e CUDA.
 
-B200, MI300X e D1 priorizam vazão paralela em vez de baixa latência para uma única thread. A B200 é indicada quando formatos de baixa precisão e Tensor Cores são determinantes; a MI300X quando FP64 em GPU é importante; e o D1 quando a aplicação pode explorar nós de computação, SRAM local e comunicação em malha projetados conjuntamente. A coluna de limitações ressalta que a escolha final também depende do ecossistema de software, da portabilidade do código e da precisão numérica exigida.
+B200, MI300X e D1 priorizam vazão paralela em vez de baixa latência para uma única thread. A B200 é indicada para aplicações que sejam viáveis em baixa precisão de ponto flutuante, como em aprendizado profundo. Já a MI300X, quando a precisão do ponto flutuante é essencial para garantia de resultados, como simulações físicas. O Tesla Dojo D1 se destaca em sistemas de treinamento de IA com alta integração física: seus módulos reúnem 25 chips em malha 2D, com interconexão, alimentação e refrigeração integradas \cite{tesla-dojo}. Essa especialização, porém, está vinculada a uma plataforma proprietária e pouco acessível fora da Tesla. A coluna de limitações ressalta que a escolha final também depende do ecossistema de software, da portabilidade do código e da precisão numérica exigida.
 
 \section{Conclusão e Tendências Futuras}
 \label{sec:conclusao}
 
-Os oito processadores mostram que não existe um pipeline ideal, e sim escolhas ajustadas a cada aplicação. CPUs de propósito geral, como Xeon 6, M5, z17 e SG2042, ainda investem em núcleos superescalares largos e fora de ordem para reduzir a latência de uma thread. Aceleradores como B200, MI300 e Dojo trocam ILP por paralelismo de threads e por unidades matriciais. O A64FX e o SG2042 mostram que extensões vetoriais escaláveis (SVE e RVV) são uma alternativa intermediária.
+Mostrou-se que não existe um pipeline ideal, mas sim escolhas ajustadas a cada aplicação. CPUs de propósito geral, como Xeon 6, M5 e z17, ainda investem em núcleos superescalares largos e fora de ordem para reduzir a latência de uma thread. Aceleradores como B200, MI300X e Dojo trocam ILP por paralelismo de threads e por unidades matriciais. O A64FX e o SG2042 mostram que extensões vetoriais escaláveis (SVE e RVV) são uma alternativa intermediária.
+
+Uma tendência é ampliar o uso de unidades matriciais dentro das CPUs, como AMX no Xeon 6 e SME no Apple M5. Isso permite acelerar partes de aplicações de IA sem transferir todo o trabalho para uma GPU. Outra tendência é usar formatos numéricos menores, como FP8 e FP4, para reduzir o volume de dados e aumentar a quantidade de operações por ciclo. O desafio é aproveitar esses formatos sem comprometer a qualidade dos resultados. Nos dois casos, o ganho depende de adaptar o software para utilizar os recursos do hardware.
 
 \bibliographystyle{IEEEtran}
-\bibliography{references}
+\bibliography{referencias}
 
 \end{document}
